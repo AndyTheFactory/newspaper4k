@@ -66,6 +66,24 @@ def test_get_favicon_returns_first_matching_link_or_empty():
     assert extractor._get_favicon(lxml.html.fromstring("<html/>")) == ""
 
 
+@pytest.mark.parametrize(
+    ("properties", "expected"),
+    [
+        ([("og:image:url", "image.jpg")], "image.jpg"),
+        ([("og:image:secure_url", "secure.jpg")], "secure.jpg"),
+        ([("og:image:url", "image.jpg"), ("og:image:secure_url", "secure.jpg")], "secure.jpg"),
+        ([("og:image:secure_url", "secure.jpg"), ("og:image", "primary.jpg")], "primary.jpg"),
+        ([("og:image:secure_url", ""), ("og:image:url", "image.jpg")], "image.jpg"),
+        ([("og:image:width", "640"), ("og:image:height", "480")], "favicon.ico"),
+    ],
+)
+def test_get_meta_image_open_graph_fallbacks(properties, expected):
+    tags = "".join(f'<meta property="{key}" content="{value}">' for key, value in properties)
+    doc = lxml.html.fromstring(f'<html><head><link rel="icon" href="favicon.ico">{tags}</head></html>')
+
+    assert make_extractor(fetch_images=False)._get_meta_image(doc) == expected
+
+
 def test_get_meta_image_uses_highest_scored_nonempty_candidate(mocker):
     extractor = make_extractor()
     doc = lxml.html.fromstring("<html></html>")
