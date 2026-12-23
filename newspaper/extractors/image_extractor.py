@@ -70,7 +70,10 @@ class ImageExtractor:
         return ""
 
     def _get_meta_image(self, doc: HtmlElement) -> str:
-        """Extract image from the meta tags of the document."""
+        """Prefer og:image, then og:image:secure_url and og:image:url.
+
+        Match the URL properties exactly so dimensions are never used as image URLs.
+        """
         candidates: list[tuple[str, int]] = []
         for elem in defines.META_IMAGE_TAGS:
             if "|" in elem["value"]:

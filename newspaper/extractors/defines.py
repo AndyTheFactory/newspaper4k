@@ -161,6 +161,20 @@ META_IMAGE_TAGS: list[MetaImageDict] = [
         "score": 10,
     },
     {
+        "tag": "meta",
+        "attr": "property",
+        "value": "og:image:secure_url",
+        "content": "content",
+        "score": 9,
+    },
+    {
+        "tag": "meta",
+        "attr": "property",
+        "value": "og:image:url",
+        "content": "content",
+        "score": 8,
+    },
+    {
         "tag": "link",
         "attr": "rel",
         "value": "image_src|img_src",
