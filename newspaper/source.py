@@ -21,7 +21,7 @@ from tldextract import tldextract
 
 import newspaper.parsers as parsers
 from newspaper.exceptions import RobotsException
-from newspaper.network_hooks import add_hook
+from newspaper.network_hooks import add_hook, remove_hook
 
 from . import network, urls, utils
 from .article import Article
@@ -179,6 +179,7 @@ class Source:
         self._robots = None  # Cache for the robots.txt parser, initialized when we first check robots.txt
         self._robots_init_lock = threading.Lock()  # Lock to ensure thread-safe initialization of the robots.txt parser
         self._robots_init_done = False  # Flag to indicate whether the robots.txt parser has been initialized
+        self._robots_hook = None  # The before_request hook registered for this source, if any
 
     def build(self, input_html=None, only_homepage=False, only_in_path=False):
         """Encapsulates download and basic parsing with lxml.
@@ -336,7 +337,14 @@ class Source:
         self._robots = Protego.parse(robots_txt)
 
         def check_robots_hook(url, config):
-            if self._robots is None:
+            # The hook registry is process-wide, so only apply this
+            # source's rules to requests that opted in to robots.txt
+            # checks and that target this source's own host. Other
+            # Source and Article instances must not be blocked by
+            # rules they never asked for.
+            if self._robots is None or not getattr(config, "honor_robots_txt", False):
+                return True
+            if urlsplit(url).netloc.lower() != (self.domain or "").lower():
                 return True
             res = self._robots.can_fetch(url, config.browser_user_agent)
             if not res:
@@ -348,6 +356,9 @@ class Source:
 
             return res
 
+        if self._robots_hook is not None:
+            remove_hook("before_request", self._robots_hook)
+        self._robots_hook = check_robots_hook
         add_hook("before_request", check_robots_hook)
         self._robots_init_done = True
 
@@ -730,6 +741,7 @@ class Source:
         # Don't pickle the robots class.
         state.pop("_robots", None)
         state.pop("_robots_init_lock", None)
+        state.pop("_robots_hook", None)
         return state
 
     def __setstate__(self, state):

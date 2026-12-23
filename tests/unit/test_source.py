@@ -6,6 +6,8 @@ from types import ModuleType
 import pytest
 
 from newspaper import Article, Source
+from newspaper.configuration import Configuration
+from newspaper.network_hooks import clear_hooks, get_hooks
 from newspaper.source import Category, Feed, RobotsException
 from newspaper.urls import normalize_url
 
@@ -292,6 +294,38 @@ def test_robotstxt(monkeypatch):
 
     with pytest.raises(RobotsException):
         hook("http://example.com/blocked", src.config)
+
+
+def test_robotstxt_hook_does_not_leak_to_other_instances(monkeypatch):
+    class Resp:
+        text = "User-agent: *\nDisallow: /private"
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+    monkeypatch.setattr("newspaper.source.network.do_request", lambda url, config: Resp())
+    clear_hooks()
+    try:
+        src = Source("http://example.com", honor_robots_txt=True)
+        src._init_robots_parser()
+        # Re-initialising must not stack a second hook for this source.
+        src._init_robots_parser()
+        hooks = get_hooks("before_request")
+        assert len(hooks) == 1
+        hook = hooks[0]
+
+        # The owning source is still blocked on its own host.
+        with pytest.raises(RobotsException):
+            hook("http://example.com/private", src.config)
+        # An unrelated instance that did not opt in is not blocked.
+        assert hook("http://example.com/private", Configuration()) is True
+        # Rules for example.com do not apply to another host.
+        assert hook("http://other.example/private", src.config) is True
+        # Allowed paths on the owning host still pass.
+        assert hook("http://example.com/public", src.config) is True
+    finally:
+        clear_hooks()
 
 
 # ---------------------------------------------------------------------------
