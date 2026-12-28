@@ -112,6 +112,30 @@ def test_get_metadata_builds_nested_keys_and_converts_numbers():
     }
 
 
+def test_get_metadata_retains_namespaces_without_plain_root_keys():
+    extractor = make_extractor()
+    doc = lxml.html.fromstring(
+        """
+        <html><head>
+          <meta property="og:title" content="Field report">
+          <meta property="article:section" content="Science">
+          <meta property="og:image:width" content="640">
+          <meta property="og:image:height" content="480">
+          <meta name="description" content="Research update">
+          <meta name="twitter:card" content="summary">
+          <meta property="og:empty" content="">
+          <meta property="og:title" content="Final title">
+        </head></html>
+        """
+    )
+    assert extractor._get_metadata(doc) == {
+        "og": {"title": "Final title", "image": {"width": 640, "height": 480}},
+        "article": {"section": "Science"},
+        "description": "Research update",
+        "twitter": {"card": "summary"},
+    }
+
+
 def test_get_tags_and_meta_field():
     extractor = make_extractor()
     doc = lxml.html.fromstring(
