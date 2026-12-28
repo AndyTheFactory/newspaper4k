@@ -14,6 +14,41 @@ from newspaper.configuration import Configuration
 
 
 class TestArticle:
+    def test_article_retains_namespaced_metadata(self):
+        html = """
+        <html lang="en"><head>
+          <title>Field report</title>
+          <meta property="og:type" content="article">
+          <meta property="og:title" content="Field report">
+          <meta property="og:site_name" content="Newsroom">
+          <meta property="article:section" content="Science">
+          <meta property="og:image:width" content="640">
+          <meta property="og:image:height" content="480">
+          <meta name="description" content="Research update">
+        </head><body><article>
+          <p>This article describes important local research and explains what the researchers found.</p>
+          <p>The results provide useful additional context for anyone who wants to read the whole story.</p>
+        </article></body></html>
+        """
+        article = Article("https://example.org/science/report", fetch_images=False)
+        article.download(input_html=html)
+        article.parse()
+
+        assert article.is_parsed
+        assert article.title == "Field report"
+        assert article.meta_site_name == "Newsroom"
+        assert "important local research" in article.text
+        assert article.meta_data == {
+            "og": {
+                "type": "article",
+                "title": "Field report",
+                "site_name": "Newsroom",
+                "image": {"width": 640, "height": 480},
+            },
+            "article": {"section": "Science"},
+            "description": "Research update",
+        }
+
     def test_article(self, cnn_article):
         article = newspaper.Article(cnn_article["url"], fetch_images=False)
         article.download(input_html=cnn_article["html_content"])

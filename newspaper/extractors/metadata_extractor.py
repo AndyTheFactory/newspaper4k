@@ -144,7 +144,7 @@ class MetadataExtractor:
 
             key = key.split(":")
             key_head = key.pop(0)
-            ref = data.get(key_head, {})
+            ref = data.setdefault(key_head, {})
 
             if isinstance(ref, str) or isinstance(ref, int):
                 data[key_head] = {key_head: ref}
