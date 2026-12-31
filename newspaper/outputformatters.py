@@ -151,9 +151,10 @@ class OutputFormatter:
         all_nodes.reverse()
         for el in all_nodes:
             tag = el.tag
-            if tag == "br":
+            # Keep images and image-only containers for the cleaned HTML.
+            if tag in ("br", "img"):
                 continue
-            if len(parsers.get_elements_by_tagslist(el, ["object", "embed"])) > 0:
+            if len(parsers.get_elements_by_tagslist(el, ["object", "embed", "img"])) > 0:
                 continue
 
             txt = parsers.get_text(el)
