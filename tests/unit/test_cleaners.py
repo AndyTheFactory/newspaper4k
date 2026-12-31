@@ -153,6 +153,33 @@ class TestParser:
             == 4
         )
 
+    def test_figure_images_stay_between_their_paragraphs(self, get_cleaner):
+        doc = parsers.fromstring(
+            '<article><p>Before</p><figure><picture><img src="one.jpg"></picture>'
+            '<img src="two.jpg"><figcaption>Credit</figcaption></figure>'
+            "After the figure<p>Next paragraph</p></article>"
+        )
+        get_cleaner.clean_caption_tags(doc)
+
+        assert [node.tag for node in doc] == ["p", "img", "img", "p"]
+        assert doc.xpath(".//img/@src") == ["one.jpg", "two.jpg"]
+        assert doc[2].tail.strip() == "After the figure"
+        assert "Credit" not in parsers.get_text(doc)
+
+    @pytest.mark.parametrize("clean_html", [False, True])
+    def test_formatted_html_keeps_figure_and_inline_images(self, get_cleaner, get_formatter, clean_html):
+        doc = parsers.fromstring(
+            '<article><p>Before</p><figure><img src="one.jpg"><figcaption>Credit</figcaption></figure>'
+            '<p><a href="/photo"><img src="two.jpg"></a></p><p>After</p></article>'
+        )
+        get_cleaner.clean_caption_tags(doc)
+        get_formatter.config.clean_article_html = clean_html
+        text, html = get_formatter.get_formatted(doc)
+
+        assert parsers.fromstring(html).xpath(".//img/@src") == ["one.jpg", "two.jpg"]
+        assert html.index("Before") < html.index("one.jpg") < html.index("After")
+        assert text.split() == ["Before", "After"]
+
     def test_remove_captions(self, get_cleaner):
         # ruff: noqa: E501
 

@@ -233,6 +233,7 @@ def remove(
     Arguments:
         nodes (HtmlElement | list[HtmlElement]):
             node or list of nodes to remove
+        keep_tags: Descendant tags to keep in the removed node's position.
     """
     # TODO: check if drop_tags can be used instead
     if not isinstance(nodes, list):
@@ -242,6 +243,11 @@ def remove(
         parent = node.getparent()
         if parent is None:
             continue
+        if keep_tags:
+            # Move descendants first so the wrapper's tail follows the last one.
+            for kept in get_elements_by_tagslist(node, keep_tags):
+                node.addprevious(kept)
+
         if node.tail:
             prev = node.getprevious()
             if prev is None:
@@ -252,10 +258,6 @@ def remove(
                 if not prev.tail:
                     prev.tail = ""
                 prev.tail += " " + node.tail
-
-        if keep_tags:
-            keep_nodes = get_elements_by_tagslist(node, keep_tags)
-            parent.extend(keep_nodes)
 
         node.clear()
         parent.remove(node)
