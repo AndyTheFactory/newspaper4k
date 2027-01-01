@@ -104,6 +104,22 @@ def test_nodes_to_check_prefers_article_like_divs_and_falls_back():
     assert doc.xpath('//div[text()="other"]')[0] not in nodes
 
 
+def test_nodes_to_check_returns_divs_in_page_order():
+    # compute_gravity_scores gives the largest boost to the first nodes it
+    # reads, so the order of the divs can decide which top node wins.
+    extractor = make_extractor()
+    doc = lxml.html.fromstring("<section>" + "<div>text</div>" * 40 + "</section>")
+
+    assert extractor.nodes_to_check(doc) == doc.xpath("//div")
+
+
+def test_nodes_to_check_returns_a_div_that_matches_twice_only_once():
+    extractor = make_extractor()
+    doc = lxml.html.fromstring('<section><div id="story" class="article story">text</div></section>')
+
+    assert extractor.nodes_to_check(doc) == doc.xpath("//div")
+
+
 def test_is_boostable_checks_nearby_same_tag_stopwords(mocker):
     extractor = make_extractor()
     node = lxml.html.fromstring("<p></p>")

@@ -229,7 +229,10 @@ class ArticleBodyExtractor:
                     items += parsers.get_tags_regex(doc, tag=tag, attribs={"class": class_})
                 if len(items) == 0 and len(nodes_to_check) < 5:
                     items = parsers.get_tags(doc, tag=tag)
-                items = set(items)  # remove duplicates
+                # Remove duplicates, but keep the order: the first nodes get the
+                # largest boost, and the order of a set of lxml elements
+                # changes between runs.
+                items = list(dict.fromkeys(items))
             else:
                 items = parsers.get_tags(doc, tag=tag)
             nodes_to_check += items
